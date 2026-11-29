@@ -5,12 +5,6 @@
 \graphicspath{{../figures/}{../../figures/}}
 \usepackage{booktabs}
 \usepackage{microtype}
-\usepackage{url}
-\usepackage[hidelinks]{hyperref}
-\hypersetup{
-  pdfauthor={Le Dong},
-  pdftitle={Deterministic Target-Conditioned Gaussian-Process Optimization for Small-Budget Electromagnetic Design}
-}
 \setlength{\textfloatsep}{3.5pt plus 1pt minus 1pt}
 \setlength{\floatsep}{3.5pt plus 1pt minus 1pt}
 \setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}
@@ -64,14 +58,14 @@ Full enumeration of the 1,110 integer designs provides the exact global optimum 
 \subsection{Reusable-Surrogate Screening}
 \begin{figure}[!t]
  \centering
- \includegraphics[width=0.65\columnwidth]{fig01_surrogate_comparison.pdf}
+ \includegraphics[width=0.72\columnwidth]{fig01_surrogate_comparison.pdf}
  \vspace{-6pt}
  \caption{Matched reusable-surrogate screen at nominal per-target $B=27$. Both model families use 17 model-building observations and 10 target-specific final evaluations. Lower bounded loss is better.}
  \label{fig:surrogates}
 \end{figure}
 \begin{figure}[!t]
  \centering
- \includegraphics[width=0.65\columnwidth]{fig02_gp_vs_sa.pdf}
+ \includegraphics[width=0.72\columnwidth]{fig02_gp_vs_sa.pdf}
  \vspace{-6pt}
  \caption{Reusable active GP versus direct SA. The upper panel reports targetwise-trimmed bounded loss and the lower panel reports forward-model evaluations.}
  \label{fig:gp-sa}
@@ -86,15 +80,17 @@ As a direct-search reference, we use simulated annealing (SA) \cite{kirkpatrick}
 \subsection{Gaussian-Process Theory and Target-Conditioned Acquisition}
 \begin{figure}[!t]
  \centering
- \includegraphics[width=0.65\columnwidth]{fig03_acquisition_comparison.pdf}
+ \includegraphics[width=0.72\columnwidth]{fig03_acquisition_comparison.pdf}
  \vspace{-6pt}
  \caption{Matched target-conditioned acquisition comparison at $B=27$ over 10 seeds and 87 targets. Lower bounded loss is better.}
  \label{fig:acquisition}
 \end{figure}
 We model each standardized response $f\in\{L,R\}$ over normalized coordinates $x\in[0,1]^d$ with an independent zero-mean GP prior $f(x)\sim\mathcal{GP}(0,k_\theta(x,x'))$ and additive Gaussian noise $y_i=f(x_i)+\varepsilon_i$, $\varepsilon_i\sim\mathcal{N}(0,\sigma_n^2)$ \cite[ch.~2]{rasmussen}. The 2-D benchmark uses an anisotropic RBF kernel $k_{\mathrm{RBF}}(x,x')=\sigma_f^2\exp\!\bigl[-\tfrac{1}{2}\sum_{j=1}^d(x_j-x'_j)^2/\ell_j^2\bigr]$. For WPT, we use an isotropic Mat\'ern-$5/2$ kernel $k_{5/2}(r)=\sigma_f^2(1+\sqrt{5}r+\tfrac{5}{3}r^2)\exp(-\sqrt{5}r)$ with $r=\|x-x'\|_2/\ell$, which handles rougher responses with a single length scale under small budgets \cite[ch.~4]{rasmussen}. Given $n$ observations $\mathbf{y}=[y_1,\ldots,y_n]^\top$ at inputs $X=[x_1,\ldots,x_n]^\top$ with covariance $\mathbf{K}_\theta=[k_\theta(x_i,x_j)]_{i,j=1}^n+\sigma_n^2\mathbf{I}_n$ and cross-covariance $\mathbf{k}(x)=[k_\theta(x_1,x),\ldots,k_\theta(x_n,x)]^\top$, the Gaussian posterior $f(x)\mid X,\mathbf{y}\sim\mathcal{N}(\mu_f(x),\sigma_f^2(x))$ has mean and variance
 \begin{equation}
- \mu_f(x)=\mathbf{k}(x)^\top\mathbf{K}_\theta^{-1}\mathbf{y},\
- \sigma_f^2(x)=k_\theta(x,x)-\mathbf{k}(x)^\top\mathbf{K}_\theta^{-1}\mathbf{k}(x).
+ \begin{aligned}
+  \mu_f(x) &= \mathbf{k}(x)^\top\mathbf{K}_\theta^{-1}\mathbf{y}, \\
+  \sigma_f^2(x) &= k_\theta(x,x)-\mathbf{k}(x)^\top\mathbf{K}_\theta^{-1}\mathbf{k}(x).
+ \end{aligned}
  \label{eq:gp-post}
 \end{equation}
 For target $L_t$ and tolerance $\epsilon=0.025$, we compute the probability of satisfying the inductance constraint as
@@ -158,13 +154,40 @@ We screened the feasibility weight on 10 targets spanning the domain, then exami
 For numerical WPT, we use 21 targets from 1000 to 2000~nH in 50~nH steps. Comparators are conventional cEI, a center-start $p_F$-then-cEI control, Sobol search, and a fixed 50-evaluation control. Conventional cEI and Sobol search receive the automatic run's realized budget at each target. To contain the cost of 8-D comparisons, conventional cEI uses six fixed Sobol initial points in both the analytical and Maxwell tests instead of 10-seed replication. Random-start sensitivity is nevertheless tested at 1500~nH by running the otherwise unchanged automatic workflow from six uniformly random points for each of 10 fixed seeds. In a separate 1000~nH test with an 85~kHz Maxwell 3-D eddy-current solver, the automatic workflow establishes a budget of 20 model-building and 10 verification evaluations; conventional cEI receives the same budget. The responses are mutual inductance and the sum of the impedance matrix's Tx/Rx AC self-resistances. The companion repository contains raw records, hyperparameters, figure scripts, and budget checks.
 
 \section{Two-Dimensional Validation and Analysis}
+All 73 held-out targets reach the exhaustive optimum, and every run stops naturally (Table~\ref{tab:two-d}). The mean total cost is 21.81 evaluations, with a median of 22 and a range of 19--25. Since model building takes 9--15 evaluations, the $2d+1=5$ minimum never determines the stopping point in these 2-D runs.
+
+To examine sensitivity to the starting policy under deterministic fitting, we also use six random initial points while retaining the development-set values of $\omega$, $K$, $\delta$, and $P$ and the 10-point verification batch. Neither automatic policy has an evaluation cap. Random-six recovers 859/870 optima, with seed-dependent results at eight targets; all runs stop naturally, using 18--31 evaluations. Paired by target, the center-start policy wins 11 cases, ties 859, and loses none. Mean costs are 22.60 for random-six and 21.93 for the center policy across all 87 targets.
+
+Compared with the baselines in Table~\ref{tab:two-d} and Figs.~\ref{fig:surrogates}--\ref{fig:acquisition}, the deterministic workflow improves both sample efficiency and reliability. It reaches all 73 held-out optima while cutting mean evaluations by 19.2\% against fixed $B=27$ cEI (21.81 versus 27.00) and by 76.3\% against SA (92.1). Conditioning acquisition on $L_t$ also removes the 130/870 misses of the reusable GP. Starting at the center with $a_F(x)$ further avoids the boundary-skewed initial samples that cause random-six misses at $2$--$5$~mH. At the stopping point, posterior coverage within the feasible region is 80.8\%/96.5\% at $1\sigma/2\sigma$ for $L$ and 82.1\%/96.3\% for $R$ across the held-out targets.
+
+\section{Application to Eight-Dimensional WPT Coil Design}
+\subsection{Controlled Black-Box Benchmark and Mathematical Model}
 \begin{figure}[!t]
  \centering
- \includegraphics[width=0.65\columnwidth]{fig04_initialization_reliability.pdf}
+ \includegraphics[width=0.68\columnwidth]{fig04_initialization_reliability.pdf}
  \vspace{-6pt}
  \caption{WPT trajectories at 1500~nH. Squares mark final verification; the dashed line marks the target.}
  \label{fig:reliability}
 \end{figure}
+The WPT model of Asadi and Abazari has eight geometry variables and six pose variables \cite{asadi2025}. We fix translation at $\mathbf{t}=(0,0,70)$~mm and all rotations at zero, then optimize polygon side count $n_s\in\{4,\ldots,10\}$, turn count $n_t\in\{5,\ldots,15\}$, spacing $s\in[1,3]$~mm, and inner radius $r_i\in[30,80]$~mm for each coil. This leaves eight variables, with integer counts and continuous dimensions.
+
+The constraint is $|M(x)-M_t|/M_t\leq0.025$. Total DC resistance is computed from polygonal conductor centerline length,
+\begin{equation}
+ R=\frac{\rho_{\mathrm{Cu}}}{A}\sum_{q\in\{t,r\}}\sum_{k=0}^{n_{t,q}-1}
+ 2n_{s,q}r_{q,k}\sin(\pi/n_{s,q}),
+ \label{eq:wpt-r}
+\end{equation}
+where $r_{q,k}=r_{i,q}+k(s_q+w)$, $w=0.68$~mm, $A=\pi(w/2)^2$, and $\rho_{\mathrm{Cu}}=1.851\times10^{-5}~\Omega\!\cdot\!\mathrm{mm}$. Leads are excluded. For mutual inductance $M(x)$, turn $k$ of coil $q\in\{t,r\}$ forms a regular \mbox{$n_{s,q}$-gon} with vertices $\mathbf{v}_{q,k,m}=[r_{q,k}\cos\theta_{q,m},\,r_{q,k}\sin\theta_{q,m},\,z_q]^\top$ at $\theta_{q,m}=2\pi(m-1)/n_{s,q}$ ($z_t=0$, $z_r=70$~mm) and directed segments $\boldsymbol{\ell}_{q,k,m}=\mathbf{v}_{q,k,m+1}-\mathbf{v}_{q,k,m}$ \cite{asadi2025}. Summing Neumann's filamentary partial mutual inductance over all segment pairs $(i,m)$ and $(j,k)$ yields
+\begin{equation}
+ M(x)=\frac{\mu_0}{4\pi}\sum_{i,j,m,k}\bigl(\boldsymbol{\ell}_{t,i,m}\cdot\boldsymbol{\ell}_{r,j,k}\bigr)
+ \!\int_0^1\!\!\!\int_0^1\frac{\mathrm{d}u\,\mathrm{d}v}{r_{ij,mk}(u,v)},
+ \label{eq:wpt-m}
+\end{equation}
+where $\mu_0=4\pi\times10^{-7}$~H/m and $r_{ij,mk}(u,v)=\|\mathbf{p}_{t,i,m}(u)-\mathbf{p}_{r,j,k}(v)\|_2$ for segment points $\mathbf{p}_{q,k,m}(u)=\mathbf{v}_{q,k,m}+u\boldsymbol{\ell}_{q,k,m}$, evaluated via 10-point Gauss--Legendre quadrature. Both responses are presented to the optimizer as black-box outputs and modeled by separate GPs; we then evaluate direct 3-D field-solver coupling.
+
+Starting from the normalized center, we select candidates from consecutive blocks of one unscrambled Sobol sequence. With the isotropic Mat\'ern-$5/2$ kernel, we retain $\omega=0.75$, $K=5$, $\delta=0.01$, $P=3$, and 10 verification evaluations, testing transfer of the workflow settings without retuning. The dimensional rule gives $N_{\min}=17$, and automatic runs have no evaluation cap. A separate fixed-budget control uses 40 model-building and 10 verification evaluations.
+
+\subsection{Results and Comparative Analysis}
 \begin{table}[!t]
 \caption{Optimization results on the 8-D WPT benchmark.}
 \label{tab:wpt}
@@ -188,36 +211,9 @@ Feasible & -- & 21/21 & 21/21 & 21/21 & 10/21 \\
 \bottomrule
 \end{tabular}
 \end{table}
-All 73 held-out targets reach the exhaustive optimum, and every run stops naturally (Table~\ref{tab:two-d}). The mean total cost is 21.81 evaluations, with a median of 22 and a range of 19--25. Since model building takes 9--15 evaluations, the $2d+1=5$ minimum never determines the stopping point in these 2-D runs.
-
-To examine sensitivity to the starting policy under deterministic fitting, we also use six random initial points while retaining the development-set values of $\omega$, $K$, $\delta$, and $P$ and the 10-point verification batch. Neither automatic policy has an evaluation cap. Random-six recovers 859/870 optima, with seed-dependent results at eight targets; all runs stop naturally, using 18--31 evaluations. Paired by target, the center-start policy wins 11 cases, ties 859, and loses none. Mean costs are 22.60 for random-six and 21.93 for the center policy across all 87 targets.
-
-Compared with the baselines in Table~\ref{tab:two-d} and Figs.~\ref{fig:surrogates}--\ref{fig:acquisition}, the deterministic workflow improves both sample efficiency and reliability. It reaches all 73 held-out optima while cutting mean evaluations by 19.2\% against fixed $B=27$ cEI (21.81 versus 27.00) and by 76.3\% against SA (92.1). Conditioning acquisition on $L_t$ also removes the 130/870 misses of the reusable GP. Starting at the center with $a_F(x)$ further avoids the boundary-skewed initial samples that cause random-six misses at $2$--$5$~mH. At the stopping point, posterior coverage within the feasible region is 80.8\%/96.5\% at $1\sigma/2\sigma$ for $L$ and 82.1\%/96.3\% for $R$ across the held-out targets.
-
-\section{Application to Eight-Dimensional WPT Coil Design}
-\subsection{Controlled Black-Box Benchmark and Mathematical Model}
-The WPT model of Asadi and Abazari has eight geometry variables and six pose variables \cite{asadi2025}. We fix translation at $\mathbf{t}=(0,0,70)$~mm and all rotations at zero, then optimize polygon side count $n_s\in\{4,\ldots,10\}$, turn count $n_t\in\{5,\ldots,15\}$, spacing $s\in[1,3]$~mm, and inner radius $r_i\in[30,80]$~mm for each coil. This leaves eight variables, with integer counts and continuous dimensions.
-
-The constraint is $|M(x)-M_t|/M_t\leq0.025$. Total DC resistance is computed from polygonal conductor centerline length,
-\begin{equation}
- R=\frac{\rho_{\mathrm{Cu}}}{A}\sum_{q\in\{t,r\}}\sum_{k=0}^{n_{t,q}-1}
- 2n_{s,q}r_{q,k}\sin(\pi/n_{s,q}),
- \label{eq:wpt-r}
-\end{equation}
-where $r_{q,k}=r_{i,q}+k(s_q+w)$, $w=0.68$~mm, $A=\pi(w/2)^2$, and $\rho_{\mathrm{Cu}}=1.851\times10^{-5}~\Omega\!\cdot\!\mathrm{mm}$. Leads are excluded. For mutual inductance $M(x)$, turn $k$ of coil $q\in\{t,r\}$ forms a regular $n_{s,q}$-gon with vertices $\mathbf{v}_{q,k,m}=[r_{q,k}\cos\theta_{q,m},\,r_{q,k}\sin\theta_{q,m},\,z_q]^\top$ at $\theta_{q,m}=2\pi(m-1)/n_{s,q}$ ($z_t=0$, $z_r=70$~mm) and directed segments $\boldsymbol{\ell}_{q,k,m}=\mathbf{v}_{q,k,m+1}-\mathbf{v}_{q,k,m}$ \cite{asadi2025}. Summing Neumann's filamentary partial mutual inductance over all segment pairs $(i,m)$ and $(j,k)$ yields
-\begin{equation}
- M(x)=\frac{\mu_0}{4\pi}\sum_{i,j,m,k}\bigl(\boldsymbol{\ell}_{t,i,m}\cdot\boldsymbol{\ell}_{r,j,k}\bigr)
- \!\int_0^1\!\!\!\int_0^1\frac{\mathrm{d}u\,\mathrm{d}v}{r_{ij,mk}(u,v)},
- \label{eq:wpt-m}
-\end{equation}
-where $\mu_0=4\pi\times10^{-7}$~H/m and $r_{ij,mk}(u,v)=\|\mathbf{p}_{t,i,m}(u)-\mathbf{p}_{r,j,k}(v)\|_2$ for segment points $\mathbf{p}_{q,k,m}(u)=\mathbf{v}_{q,k,m}+u\boldsymbol{\ell}_{q,k,m}$, evaluated via 10-point Gauss--Legendre quadrature. Both responses are presented to the optimizer as black-box outputs and modeled by separate GPs; we then evaluate direct 3-D field-solver coupling.
-
-Starting from the normalized center, we select candidates from consecutive blocks of one unscrambled Sobol sequence. With the isotropic Mat\'ern-$5/2$ kernel, we retain $\omega=0.75$, $K=5$, $\delta=0.01$, $P=3$, and 10 verification evaluations, testing transfer of the workflow settings without retuning. The dimensional rule gives $N_{\min}=17$, and automatic runs have no evaluation cap. A separate fixed-budget control uses 40 model-building and 10 verification evaluations.
-
-\subsection{Results and Comparative Analysis}
 \begin{figure}[!t]
  \centering
- \includegraphics[width=0.50\columnwidth]{fig05_numerical_wpt_geometry.pdf}
+ \includegraphics[width=0.52\columnwidth]{fig05_numerical_wpt_geometry.pdf}
  \vspace{-6pt}
  \caption{Selected nominal-pose 1500~nH design. The aligned transmitter and receiver planes are separated by 70~mm.}
  \label{fig:wpt-geometry}
@@ -241,21 +237,21 @@ With Maxwell at 1000~nH, the automatic workflow stops after 20 model-building ev
 \section{Discussion, Conclusion, and Future Scope}
 Following initial screening on the 2-D coil benchmark---where GPs and cEI outperformed deep ensembles, simulated annealing, and alternative acquisition functions---we developed a deterministic target-conditioned workflow combining domain-center initialization, weighted feasibility discovery, Halton-seeded GP fitting, and relative-cEI adaptive stopping. Settings calibrated on the development targets recover all held-out global optima at a mean cost of 21.81 evaluations, removing seed dependence while outperforming six-point random initialization. Transferred without retuning to an 8-D WPT benchmark, the workflow matches conventional cEI with full feasibility while cutting evaluations by 29.9\% relative to a 50-evaluation control at a 3.75\% mean resistance penalty. An Ansys Maxwell test further confirms direct applicability to 3-D eddy-current simulation under the same settings.
 
-\emph{Future Scope:} Validation remains limited to analytical coils, fixed-pose numerical WPT, and a single Maxwell target. Future work will pursue three directions: 1) multi-objective Pareto search \cite{nguyen2025} across all six pose degrees of freedom to balance AC resistance, efficiency, and misalignment tolerance; 2) multi-fidelity GP models that combine fast analytical inductance formulas with 3-D finite-element solves for high-frequency skin and proximity losses; and 3) PCB and litz-wire prototypes tested on a vector network analyzer and WPT bench \cite{khalfallaoui2023}. Code, data, and validation scripts are publicly available in the \href{https://github.com/le-dong-xjtu/reproducible-target-informed-gp}{companion GitHub repository}.\footnote{\raggedright Available at: \href{https://github.com/le-dong-xjtu/reproducible-target-informed-gp}{\texttt{github.com/le-dong-xjtu/\allowbreak reproducible-\allowbreak target-\allowbreak informed-\allowbreak gp}}.}
+\emph{Future Scope:} Validation remains limited to analytical coils, fixed-pose numerical WPT, and a single Maxwell target. Future work will pursue three directions: 1) multi-objective Pareto search \cite{nguyen2025} across all six pose degrees of freedom to balance AC resistance, efficiency, and misalignment tolerance; 2) multi-fidelity GP models that combine fast analytical inductance formulas with 3-D finite-element solves for high-frequency skin and proximity losses; and 3) PCB and litz-wire prototypes tested on a vector network analyzer and WPT bench \cite{khalfallaoui2023}. Code, data, and validation scripts are publicly available at \texttt{github.com/le-dong-xjtu/\allowbreak reproducible-\allowbreak target-\allowbreak informed-\allowbreak gp}.
 
 \begin{thebibliography}{00}
 \setlength{\itemsep}{0pt}
-\bibitem{gardner} J. Gardner, M. Kusner, Z. Xu, K. Weinberger, and J. Cunningham, ``\href{https://proceedings.mlr.press/v32/gardner14.html}{Bayesian optimization with inequality constraints},'' in \emph{Proc. ICML}, vol. 32, 2014, pp. 937--945.
-\bibitem{liu2014} B. Liu \emph{et al.}, ``\href{https://www.semanticscholar.org/paper/An-Efficient-Method-for-Antenna-Design-Optimization-Liu-Aliakbarian/0e9e340dc865e8fa3b84a5ea727c584506253b12}{An efficient method for antenna design optimization based on evolutionary computation and machine learning techniques},'' \emph{IEEE Trans. Antennas Propag.}, vol. 62, no. 1, pp. 7--18, 2014.
-\bibitem{wu2024} Q. Wu, W. Chen, C. Yu, H. Wang, and W. Hong, ``\href{https://www.researchgate.net/publication/377069327_Machine-Learning-Assisted_Optimization_for_Antenna_Geometry_Design}{Machine-learning-assisted optimization for antenna geometry design},'' \emph{IEEE Trans. Antennas Propag.}, vol. 72, no. 3, pp. 2083--2095, 2024, doi: 10.1109/TAP.2023.3346493.
-\bibitem{khalfallaoui2023} A. Khalfallaoui, A. Chaabane, and A. Babouri, ``\href{https://www.ijeetc.com/show-238-1777-1.html}{Design and experimental evaluation of a printed monopole antenna for GPR applications},'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 12, no. 6, pp. 405--410, 2023, doi: 10.18178/ijeetc.12.6.405-410.
-\bibitem{sim2023} B. Sim \emph{et al.}, ``\href{https://tera.kaist.ac.kr/publications/international-conferences}{Bayesian optimization based fast and accurate wireless power transfer system coil optimization for high efficiency},'' in \emph{Proc. IEEE WPTCE}, 2023, pp. 1--5, doi: 10.1109/WPTCE56855.2023.10215668.
-\bibitem{nguyen2025} T. L. Nguyen, Q. A. Nguyen, and V. L. Pham, ``\href{https://www.ijeetc.com/show-252-1915-1.html}{Multi-objective dynamic self-healing of unbalanced and harmonic-rich smart distribution networks using improved whale optimization algorithm},'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 14, no. 6, pp. 365--372, 2025, doi: 10.18178/ijeetc.14.6.365-372.
-\bibitem{mostafa2026} M. G. Mostafa, N. Z. bin Yahaya, R. Kannan, and N. bin Mohd Nor, ``\href{https://www.ijeetc.com/show-255-1931-1.html}{Enhancing power quality in grid-connected fuel cell systems using the gradient-based optimizer},'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 15, no. 2, pp. 86--98, 2026, doi: 10.18178/ijeetc.15.2.86-98.
-\bibitem{ishibashi2023} H. Ishibashi, M. Karasuyama, I. Takeuchi, and H. Hino, ``\href{https://proceedings.mlr.press/v206/ishibashi23a.html}{A stopping criterion for Bayesian optimization by the gap of expected minimum simple regrets},'' in \emph{Proc. AISTATS}, vol. 206, 2023, pp. 6463--6497.
-\bibitem{kirkpatrick} S. Kirkpatrick, C. D. Gelatt, Jr., and M. P. Vecchi, ``\href{https://pubmed.ncbi.nlm.nih.gov/17813860/}{Optimization by simulated annealing},'' \emph{Science}, vol. 220, no. 4598, pp. 671--680, 1983.
-\bibitem{rasmussen} C. E. Rasmussen and C. K. I. Williams, \emph{\href{https://gaussianprocess.org/gpml/}{Gaussian Processes for Machine Learning}}. MIT Press, 2006.
-\bibitem{asadi2025} M. Asadi and A. M. Abazari, ``\href{https://digital-library.theiet.org/doi/pdf/10.1049/elp2.70015}{A data-driven model to predict mutual inductance between planar coils with arbitrary specifications and positions},'' \emph{IET Electr. Power Appl.}, vol. 19, Art. no. e70015, 2025, doi: 10.1049/elp2.70015.
+\bibitem{gardner} J. Gardner, M. Kusner, Z. Xu, K. Weinberger, and J. Cunningham, ``Bayesian optimization with inequality constraints,'' in \emph{Proc. ICML}, vol. 32, 2014, pp. 937--945.
+\bibitem{liu2014} B. Liu \emph{et al.}, ``An efficient method for antenna design optimization based on evolutionary computation and machine learning techniques,'' \emph{IEEE Trans. Antennas Propag.}, vol. 62, no. 1, pp. 7--18, 2014.
+\bibitem{wu2024} Q. Wu, W. Chen, C. Yu, H. Wang, and W. Hong, ``Machine-learning-assisted optimization for antenna geometry design,'' \emph{IEEE Trans. Antennas Propag.}, vol. 72, no. 3, pp. 2083--2095, 2024, doi: 10.1109/TAP.2023.3346493.
+\bibitem{khalfallaoui2023} A. Khalfallaoui, A. Chaabane, and A. Babouri, ``Design and experimental evaluation of a printed monopole antenna for GPR applications,'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 12, no. 6, pp. 405--410, 2023, doi: 10.18178/ijeetc.12.6.405-410.
+\bibitem{sim2023} B. Sim \emph{et al.}, ``Bayesian optimization based fast and accurate wireless power transfer system coil optimization for high efficiency,'' in \emph{Proc. IEEE WPTCE}, 2023, pp. 1--5, doi: 10.1109/WPTCE56855.2023.10215668.
+\bibitem{nguyen2025} T. L. Nguyen, Q. A. Nguyen, and V. L. Pham, ``Multi-objective dynamic self-healing of unbalanced and harmonic-rich smart distribution networks using improved whale optimization algorithm,'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 14, no. 6, pp. 365--372, 2025, doi: 10.18178/ijeetc.14.6.365-372.
+\bibitem{mostafa2026} M. G. Mostafa, N. Z. bin Yahaya, R. Kannan, and N. bin Mohd Nor, ``Enhancing power quality in grid-connected fuel cell systems using the gradient-based optimizer,'' \emph{Int. J. Electr. Electron. Eng. Telecommun.}, vol. 15, no. 2, pp. 86--98, 2026, doi: 10.18178/ijeetc.15.2.86-98.
+\bibitem{ishibashi2023} H. Ishibashi, M. Karasuyama, I. Takeuchi, and H. Hino, ``A stopping criterion for Bayesian optimization by the gap of expected minimum simple regrets,'' in \emph{Proc. AISTATS}, vol. 206, 2023, pp. 6463--6497.
+\bibitem{kirkpatrick} S. Kirkpatrick, C. D. Gelatt, Jr., and M. P. Vecchi, ``Optimization by simulated annealing,'' \emph{Science}, vol. 220, no. 4598, pp. 671--680, 1983.
+\bibitem{rasmussen} C. E. Rasmussen and C. K. I. Williams, \emph{Gaussian Processes for Machine Learning}. Cambridge, MA, USA: MIT Press, 2006.
+\bibitem{asadi2025} M. Asadi and A. M. Abazari, ``A data-driven model to predict mutual inductance between planar coils with arbitrary specifications and positions,'' \emph{IET Electr. Power Appl.}, vol. 19, Art. no. e70015, 2025, doi: 10.1049/elp2.70015.
 \end{thebibliography}
 
 \end{document}
